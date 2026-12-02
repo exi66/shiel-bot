@@ -7,3 +7,6 @@ data/
 *.db-*
 .DS_Store
 *.tsbuildinfo
+.playwright-mcp/
+.local/
+*.log

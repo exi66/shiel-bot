@@ -30,11 +30,9 @@ export const migrations = [
 ];
 
 export function migrate(db) {
-  const current = db.pragma("user_version", { simple: true });
+  const current = db.pragma('user_version', { simple: true });
   if (current > migrations.length) {
-    throw new Error(
-      `[db] schema version ${current} is newer than this code (${migrations.length})`,
-    );
+    throw new Error(`[db] schema version ${current} is newer than this code (${migrations.length})`);
   }
   for (let v = current; v < migrations.length; v++) {
     db.transaction(() => {

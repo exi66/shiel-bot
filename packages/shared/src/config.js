@@ -1,43 +1,40 @@
-import path from "node:path";
-import { config as loadEnv } from "dotenv";
-import { rootDir, readGitUrl } from "./meta.js";
+import path from 'node:path';
+import { config as loadEnv } from 'dotenv';
+import { rootDir, readGitUrl } from './meta.js';
 
-loadEnv({ path: path.join(rootDir, ".env") });
+loadEnv({ path: path.join(rootDir, '.env') });
 
 function bool(value, fallback = false) {
   if (value == null) return fallback;
-  return ["1", "true", "yes", "on"].includes(value.toLowerCase());
+  return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
 }
 
 function list(value) {
   if (!value) return [];
   return value
-    .split(",")
+    .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
 }
 
 export const config = {
-  nodeEnv: process.env.NODE_ENV ?? "development",
+  nodeEnv: process.env.NODE_ENV ?? 'development',
 
   // БД (общая для бота и сервера)
-  databasePath: path.resolve(
-    rootDir,
-    process.env.DATABASE_PATH ?? path.join(".", "data", "app.db"),
-  ),
+  databasePath: path.resolve(rootDir, process.env.DATABASE_PATH ?? path.join('.', 'data', 'app.db')),
 
   // Discord bot
   discord: {
-    token: process.env.DISCORD_TOKEN ?? "",
-    clientId: process.env.DISCORD_CLIENT_ID ?? "",
+    token: process.env.DISCORD_TOKEN ?? '',
+    clientId: process.env.DISCORD_CLIENT_ID ?? '',
     owners: list(process.env.DISCORD_OWNERS),
-    prefix: process.env.DISCORD_PREFIX ?? "!",
+    prefix: process.env.DISCORD_PREFIX ?? '!',
   },
 
   // Express server
   server: {
     port: Number(process.env.PORT ?? 3000),
-    host: process.env.HOST ?? "",
+    host: process.env.HOST ?? '',
   },
 
   // Воркеры / сервисы
@@ -48,9 +45,9 @@ export const config = {
 
   // BDO market
   market: {
-    url: process.env.MARKET_URL ?? "",
-    cookie: process.env.MARKET_COOKIE ?? "",
-    couponsUrl: process.env.COUPONS_URL ?? "",
+    url: process.env.MARKET_URL ?? '',
+    cookie: process.env.MARKET_COOKIE ?? '',
+    couponsUrl: process.env.COUPONS_URL ?? '',
   },
 
   // Внешние ссылки
@@ -65,27 +62,21 @@ function assert(cond, message) {
 
 // Проверка окружения для бота (и его воркеров). Бросает, если данных не хватает.
 export function validateBotConfig() {
-  assert(config.discord.token, "DISCORD_TOKEN is required to start the bot");
+  assert(config.discord.token, 'DISCORD_TOKEN is required to start the bot');
 
   // Воркеры поднимаются только если для них есть все данные.
   if (config.services.coupons) {
-    assert(
-      config.market.couponsUrl,
-      "SERVICE_COUPONS=true requires COUPONS_URL",
-    );
+    assert(config.market.couponsUrl, 'SERVICE_COUPONS=true requires COUPONS_URL');
   }
   if (config.services.queue) {
-    assert(config.market.url, "SERVICE_QUEUE=true requires MARKET_URL");
-    assert(config.market.cookie, "SERVICE_QUEUE=true requires MARKET_COOKIE");
+    assert(config.market.url, 'SERVICE_QUEUE=true requires MARKET_URL');
+    assert(config.market.cookie, 'SERVICE_QUEUE=true requires MARKET_COOKIE');
   }
 }
 
 // Проверка окружения для Express-сервера.
 export function validateServerConfig() {
-  assert(
-    config.server.host,
-    "HOST is required for the server (used in settings links)",
-  );
+  assert(config.server.host, 'HOST is required for the server (used in settings links)');
 }
 
 export default config;

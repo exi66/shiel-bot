@@ -1,7 +1,7 @@
-import { Command } from "@sapphire/framework";
-import { MessageFlags } from "discord.js";
-import * as db from "@shiel/shared/db";
-import { toUnixSeconds } from "../lib/market.js";
+import { Command } from '@sapphire/framework';
+import { MessageFlags } from 'discord.js';
+import * as db from '@shiel/shared/db';
+import { toUnixSeconds } from '../lib/market.js';
 
 export class SettingsCommand extends Command {
   constructor(context, options) {
@@ -10,13 +10,13 @@ export class SettingsCommand extends Command {
 
   registerApplicationCommands(registry) {
     registry.registerChatInputCommand((builder) =>
-      builder.setName("settings").setDescription("Настроить работу приложения"),
+      builder.setName('settings').setDescription('Настроить работу приложения'),
     );
   }
 
   async chatInputRun(interaction) {
     await interaction.reply({
-      content: "Выполнение...",
+      content: 'Выполнение...',
       flags: [MessageFlags.Ephemeral],
     });
 

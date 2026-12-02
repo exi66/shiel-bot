@@ -11,7 +11,7 @@ export function parseItems(input, max = MAX_TRACKED_ITEMS) {
   const seen = new Set();
   const result = [];
   for (const it of input) {
-    if (typeof it !== "object" || it === null) return null;
+    if (typeof it !== 'object' || it === null) return null;
     const { id, lvl } = it;
     if (!isId(id) || !isId(lvl)) return null;
 

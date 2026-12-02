@@ -18,7 +18,7 @@ packages/
   shared/   общий конфиг (.env) + БД better-sqlite3
   bot/      Discord-бот на @sapphire/framework (js)
   server/   Express API + хостинг React-билда (js)
-  web/      React + Vite + shadcn (ts)
+  web/      React + Vite + shadcn (ts), на exi66/starter
 ```
 
 Все настройки — в одном корневом `.env` (см. `.env.example`), читаются через `@shiel/shared/config`.
@@ -37,6 +37,8 @@ pnpm dev:bot      # Discord-бот
 
 ## Прод
 
+Dokploy собирает проект при каждом пуше в `main` по `nixpacks.toml`.
+
 ```bash
 pnpm build:web    # собирает web/dist
 pnpm start:server # сервер отдаёт web/dist + API
@@ -46,8 +48,8 @@ pnpm start:bot
 ## Проверки
 
 ```bash
-pnpm test           # node --test, чистые функции (парсеры, каталог, валидация, миграции)
-pnpm lint           # ESLint
+pnpm test           # vitest: чистые функции (парсеры, каталог, валидация, миграции), переводы
+pnpm lint           # oxlint
 pnpm typecheck      # tsc: checkJs для bot/server/shared + web
 pnpm format         # Prettier (format:check — без записи)
 ```

@@ -8,7 +8,7 @@ export function parseCoupons(html) {
   const found = new Set();
   for (const m of html.matchAll(/<strong>([\s\S]*?)<\/strong>/gi)) {
     const code = m[1]
-      .replace(/<[^>]+>/g, "")
+      .replace(/<[^>]+>/g, '')
       .trim()
       .toUpperCase();
     if (COUPON_RE.test(code)) found.add(code);

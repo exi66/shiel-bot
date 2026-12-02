@@ -1,14 +1,14 @@
-import fs from "node:fs";
-import path from "node:path";
-import Database from "better-sqlite3";
-import { config } from "../config.js";
-import { migrate } from "./migrations.js";
+import fs from 'node:fs';
+import path from 'node:path';
+import Database from 'better-sqlite3';
+import { config } from '../config.js';
+import { migrate } from './migrations.js';
 
 // Каталог под файл БД должен существовать
 fs.mkdirSync(path.dirname(config.databasePath), { recursive: true });
 
 export const db = new Database(config.databasePath);
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
 
 migrate(db);

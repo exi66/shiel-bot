@@ -1,25 +1,19 @@
-import crypto from "node:crypto";
-import https from "node:https";
-import cron from "node-cron";
-import got from "got";
-import { ActivityType, EmbedBuilder } from "discord.js";
-import { config } from "@shiel/shared/config";
-import * as db from "@shiel/shared/db";
-import { BROWSER_USER_AGENT, REQUEST_TIMEOUT_MS } from "@shiel/shared/http";
-import { createLogger } from "@shiel/shared/logger";
-import { EMBED_COLOR } from "./constants.js";
-import { formatPrice } from "./utils.js";
-import {
-  newCoupons,
-  newLots,
-  parseCoupons,
-  parseWaitList,
-  toUnixSeconds,
-} from "./market.js";
-import { sendDirect } from "./notify.js";
+import crypto from 'node:crypto';
+import https from 'node:https';
+import cron from 'node-cron';
+import got from 'got';
+import { ActivityType, EmbedBuilder } from 'discord.js';
+import { config } from '@shiel/shared/config';
+import * as db from '@shiel/shared/db';
+import { BROWSER_USER_AGENT, REQUEST_TIMEOUT_MS } from '@shiel/shared/http';
+import { createLogger } from '@shiel/shared/logger';
+import { EMBED_COLOR } from './constants.js';
+import { formatPrice } from './utils.js';
+import { newCoupons, newLots, parseCoupons, parseWaitList, toUnixSeconds } from './market.js';
+import { sendDirect } from './notify.js';
 
-const couponsLog = createLogger("coupons worker");
-const marketLog = createLogger("market worker");
+const couponsLog = createLogger('coupons worker');
+const marketLog = createLogger('market worker');
 
 // Некоторые эндпоинты BDO используют legacy TLS-рукопожатие.
 const httpsAgent = new https.Agent({
@@ -35,7 +29,7 @@ let queue = { lastUpdate: null, items: null };
 let task = null;
 
 export function startWorkers(client) {
-  task = cron.schedule("* * * * *", () => run(client));
+  task = cron.schedule('* * * * *', () => run(client));
   run(client);
 }
 
@@ -71,13 +65,9 @@ function exclusive(fn) {
 }
 
 function run(client) {
-  const nextCheck = new Date(Date.now() + 60 * 1000).toLocaleTimeString(
-    "ru-RU",
-  );
+  const nextCheck = new Date(Date.now() + 60 * 1000).toLocaleTimeString('ru-RU');
   client.user.setPresence({
-    activities: [
-      { name: `проверка аукциона в ${nextCheck}`, type: ActivityType.Playing },
-    ],
+    activities: [{ name: `проверка аукциона в ${nextCheck}`, type: ActivityType.Playing }],
   });
 
   if (config.services.coupons) checkCoupons(client);
@@ -88,7 +78,7 @@ const checkCoupons = exclusive(async () => {
   try {
     const html = await got
       .get(config.market.couponsUrl, {
-        headers: { "user-agent": config.links.git || BROWSER_USER_AGENT },
+        headers: { 'user-agent': config.links.git || BROWSER_USER_AGENT },
         timeout: { request: REQUEST_TIMEOUT_MS },
       })
       .text();
@@ -100,10 +90,10 @@ const checkCoupons = exclusive(async () => {
       if (fresh.length > 0) {
         const embed = new EmbedBuilder()
           .setColor(EMBED_COLOR)
-          .setTitle("Купоны")
+          .setTitle('Купоны')
           .setURL(config.market.couponsUrl)
           .setTimestamp(new Date())
-          .setDescription(fresh.map((c) => "```" + c + "```").join("\n"));
+          .setDescription(fresh.map((c) => '```' + c + '```').join('\n'));
 
         await sendDirect(db.getCouponSubscribers(), { embeds: [embed] });
       }
@@ -117,21 +107,18 @@ const checkCoupons = exclusive(async () => {
 
 const checkQueue = exclusive(async () => {
   try {
-    const res = await got.post(
-      new URL("Home/GetWorldMarketWaitList", config.market.url),
-      {
-        json: {},
-        agent: { https: httpsAgent },
-        timeout: { request: REQUEST_TIMEOUT_MS },
-        headers: {
-          accept:
-            "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9",
-          cookie: config.market.cookie,
-          referer: config.market.url,
-          "user-agent": BROWSER_USER_AGENT,
-        },
+    const res = await got.post(new URL('Home/GetWorldMarketWaitList', config.market.url), {
+      json: {},
+      agent: { https: httpsAgent },
+      timeout: { request: REQUEST_TIMEOUT_MS },
+      headers: {
+        accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9',
+        cookie: config.market.cookie,
+        referer: config.market.url,
+        'user-agent': BROWSER_USER_AGENT,
       },
-    );
+    });
 
     // Во время техработ трейд-сайт редиректит запрос на HTML-страницу
     // обслуживания (/Maintenance/WebMaintanace) — она не парсится как JSON.
@@ -139,7 +126,7 @@ const checkQueue = exclusive(async () => {
     try {
       body = JSON.parse(res.body);
     } catch {
-      marketLog.warn("маркет недоступен (техобслуживание), пропускаю итерацию");
+      marketLog.warn('маркет недоступен (техобслуживание), пропускаю итерацию');
       return;
     }
 

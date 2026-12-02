@@ -1,6 +1,6 @@
-import crypto from "node:crypto";
-import { db } from "./connection.js";
-import { config } from "../config.js";
+import crypto from 'node:crypto';
+import { db } from './connection.js';
+import { config } from '../config.js';
 
 // Время жизни ссылки настройки — 10 минут
 export const LINK_TTL_MS = 1000 * 60 * 10;
@@ -19,36 +19,22 @@ export const LINK_TTL_MS = 1000 * 60 * 10;
 
 // --- prepared statements ---
 const q = {
-  userByDiscordId: /** @type {Query<UserRow>} */ (
-    db.prepare("SELECT * FROM users WHERE discordId = ?")
-  ),
-  userById: /** @type {Query<UserRow>} */ (
-    db.prepare("SELECT * FROM users WHERE id = ?")
-  ),
-  insertUser: db.prepare("INSERT INTO users (discordId) VALUES (?)"),
+  userByDiscordId: /** @type {Query<UserRow>} */ (db.prepare('SELECT * FROM users WHERE discordId = ?')),
+  userById: /** @type {Query<UserRow>} */ (db.prepare('SELECT * FROM users WHERE id = ?')),
+  insertUser: db.prepare('INSERT INTO users (discordId) VALUES (?)'),
 
-  linkByToken: /** @type {Query<LinkRow>} */ (
-    db.prepare("SELECT * FROM links WHERE token = ?")
-  ),
-  insertLink: db.prepare(
-    "INSERT INTO links (userId, token, expiredAt) VALUES (?, ?, ?)",
-  ),
-  deleteLinksByUser: db.prepare("DELETE FROM links WHERE userId = ?"),
-  purgeExpired: db.prepare("DELETE FROM links WHERE expiredAt <= ?"),
+  linkByToken: /** @type {Query<LinkRow>} */ (db.prepare('SELECT * FROM links WHERE token = ?')),
+  insertLink: db.prepare('INSERT INTO links (userId, token, expiredAt) VALUES (?, ?, ?)'),
+  deleteLinksByUser: db.prepare('DELETE FROM links WHERE userId = ?'),
+  purgeExpired: db.prepare('DELETE FROM links WHERE expiredAt <= ?'),
 
-  itemsByUser: /** @type {Query<ItemRow>} */ (
-    db.prepare("SELECT itemId, lvl FROM items WHERE userId = ?")
-  ),
-  deleteItemsByUser: db.prepare("DELETE FROM items WHERE userId = ?"),
-  insertItem: db.prepare(
-    "INSERT INTO items (userId, itemId, lvl) VALUES (?, ?, ?)",
-  ),
+  itemsByUser: /** @type {Query<ItemRow>} */ (db.prepare('SELECT itemId, lvl FROM items WHERE userId = ?')),
+  deleteItemsByUser: db.prepare('DELETE FROM items WHERE userId = ?'),
+  insertItem: db.prepare('INSERT INTO items (userId, itemId, lvl) VALUES (?, ?, ?)'),
 
-  allUsers: /** @type {Query<DiscordIdRow>} */ (
-    db.prepare("SELECT discordId FROM users")
-  ),
+  allUsers: /** @type {Query<DiscordIdRow>} */ (db.prepare('SELECT discordId FROM users')),
   couponSubscribers: /** @type {Query<DiscordIdRow>} */ (
-    db.prepare("SELECT discordId FROM users WHERE notifyCoupons = 1")
+    db.prepare('SELECT discordId FROM users WHERE notifyCoupons = 1')
   ),
   itemSubscribers: /** @type {Query<DiscordIdRow>} */ (
     db.prepare(`
@@ -58,10 +44,8 @@ const q = {
     WHERE i.itemId = ? AND i.lvl = ? AND u.notifyQueue = 1
   `)
   ),
-  setNotifyCoupons: db.prepare(
-    "UPDATE users SET notifyCoupons = ? WHERE id = ?",
-  ),
-  setNotifyQueue: db.prepare("UPDATE users SET notifyQueue = ? WHERE id = ?"),
+  setNotifyCoupons: db.prepare('UPDATE users SET notifyCoupons = ? WHERE id = ?'),
+  setNotifyQueue: db.prepare('UPDATE users SET notifyQueue = ? WHERE id = ?'),
 };
 
 // --- внутренние хелперы ---
@@ -101,7 +85,7 @@ export function createLink(discordId) {
   const user = upsertUser(discordId);
   q.deleteLinksByUser.run(user.id); // одна активная ссылка на пользователя
 
-  const token = crypto.randomBytes(24).toString("hex");
+  const token = crypto.randomBytes(24).toString('hex');
   const expiredAt = Date.now() + LINK_TTL_MS;
   q.insertLink.run(user.id, token, expiredAt);
 
@@ -147,10 +131,10 @@ export function updateItems(token, items) {
 // Частично обновляет флаги уведомлений ({ notifyCoupons?, notifyQueue? }).
 // Возвращает актуальные настройки или null, если ссылка недействительна.
 const applySettings = db.transaction((userId, patch) => {
-  if (typeof patch.notifyCoupons === "boolean") {
+  if (typeof patch.notifyCoupons === 'boolean') {
     q.setNotifyCoupons.run(patch.notifyCoupons ? 1 : 0, userId);
   }
-  if (typeof patch.notifyQueue === "boolean") {
+  if (typeof patch.notifyQueue === 'boolean') {
     q.setNotifyQueue.run(patch.notifyQueue ? 1 : 0, userId);
   }
 });
@@ -176,9 +160,7 @@ export function getCouponSubscribers() {
 
 // discordId подписчиков очереди, отслеживающих конкретный предмет+уровень
 export function getItemSubscribers(itemId, lvl) {
-  return q.itemSubscribers
-    .all(Number(itemId), Number(lvl))
-    .map((u) => u.discordId);
+  return q.itemSubscribers.all(Number(itemId), Number(lvl)).map((u) => u.discordId);
 }
 
 export function closeDb() {

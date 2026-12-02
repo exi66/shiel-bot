@@ -1,6 +1,6 @@
-import { isMessageInstance } from "@sapphire/discord.js-utilities";
-import { Command } from "@sapphire/framework";
-import { MessageFlags } from "discord.js";
+import { isMessageInstance } from '@sapphire/discord.js-utilities';
+import { Command } from '@sapphire/framework';
+import { MessageFlags } from 'discord.js';
 
 export class PingCommand extends Command {
   constructor(context, options) {
@@ -9,13 +9,13 @@ export class PingCommand extends Command {
 
   registerApplicationCommands(registry) {
     registry.registerChatInputCommand((builder) =>
-      builder.setName("ping").setDescription("Проверить работоспособность"),
+      builder.setName('ping').setDescription('Проверить работоспособность'),
     );
   }
 
   async chatInputRun(interaction) {
     const callbackResponse = await interaction.reply({
-      content: "Ping?",
+      content: 'Ping?',
       flags: [MessageFlags.Ephemeral],
       withResponse: true,
     });
@@ -26,6 +26,6 @@ export class PingCommand extends Command {
       return interaction.editReply(`Pong 🏓! Задержка: ${diff}ms.`);
     }
 
-    return interaction.editReply("Не удалось выполнить команду :(");
+    return interaction.editReply('Не удалось выполнить команду :(');
   }
 }

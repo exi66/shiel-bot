@@ -1,11 +1,13 @@
+# Checks: audit, lint, formatting, types, tests, build.
+# Runs on pushes and pull requests to main. Deploy is not done here: Dokploy builds the app on a push to main.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
-# Новый пуш в ту же ветку/PR отменяет предыдущий прогон.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -18,30 +20,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      # Версия pnpm берётся из поля packageManager в package.json.
-      - uses: pnpm/action-setup@v4
+      # Version is taken from "packageManager" in package.json
+      - uses: pnpm/action-setup@v6
 
-      # Та же мажорная версия Node, что и в nixpacks.toml (nodejs_24).
-      - uses: actions/setup-node@v4
+      # The same major Node version as in nixpacks.toml
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Format
-        run: pnpm format:check
+      - run: pnpm audit
 
-      - name: Lint
-        run: pnpm lint
+      - run: pnpm lint
 
-      - name: Typecheck
-        run: pnpm typecheck
+      - run: pnpm format:check
 
-      - name: Test
-        run: pnpm test
+      - run: pnpm typecheck
 
-      - name: Build web
-        run: pnpm build:web
+      - run: pnpm test
+
+      - run: pnpm build

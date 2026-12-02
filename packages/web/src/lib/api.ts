@@ -1,57 +1,48 @@
-import type { CatalogItem, SelectedItem } from "@/components/ItemSelect";
+import ky, { HTTPError } from 'ky';
+import { z } from 'zod';
 
-export interface NotifySettings {
-  notifyCoupons: boolean;
-  notifyQueue: boolean;
-}
+const SelectedItem = z.object({ id: z.number(), lvl: z.number() });
+/** Элемент каталога из GET /api/items (см. server/src/catalog.js). */
+const CatalogItem = z.object({
+  id: z.number(),
+  enhancement_level: z.number(),
+  name: z.string(),
+  icon: z.string(),
+  grade: z.number(),
+});
+const NotifySettings = z.object({ notifyCoupons: z.boolean(), notifyQueue: z.boolean() });
+const UserSettings = z.object({
+  link: z.object({ token: z.string(), expiredAt: z.number() }),
+  user: NotifySettings,
+  items: z.array(SelectedItem),
+});
 
-export interface UserSettings {
-  link: { token: string; expiredAt: number };
-  user: NotifySettings;
-  items: SelectedItem[];
-}
+export type SelectedItem = z.infer<typeof SelectedItem>;
+export type CatalogItem = z.infer<typeof CatalogItem>;
+export type NotifySettings = z.infer<typeof NotifySettings>;
+export type UserSettings = z.infer<typeof UserSettings>;
 
-// Ошибка API с HTTP-статусом (404 — ссылка не найдена или истекла).
-export class ApiError extends Error {
-  status: number;
+const server = ky.create({
+  baseUrl: new URL('/api/', window.location.origin),
+  timeout: 15_000,
+  retry: { limit: 2 },
+});
 
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
+const userPath = (token: string) => `user/${encodeURIComponent(token)}`;
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: init?.body
-      ? { "Content-Type": "application/json", ...init.headers }
-      : init?.headers,
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new ApiError(res.status, body?.error ?? res.statusText);
-  }
-  return res.json();
-}
-
-const userUrl = (token: string, ...rest: string[]) =>
-  ["/api/user", encodeURIComponent(token), ...rest].join("/");
+/** Ссылка настроек не найдена или истекла. */
+export const isExpired = (e: unknown) => e instanceof HTTPError && e.response.status === 404;
 
 export const api = {
-  catalog: () => request<CatalogItem[]>("/api/items"),
+  catalog: () => server.get('items').json(z.array(CatalogItem)),
 
-  user: (token: string) => request<UserSettings>(userUrl(token)),
+  user: (token: string) => server.get(userPath(token)).json(UserSettings),
 
   saveItems: (token: string, items: SelectedItem[]) =>
-    request<{ ok: true }>(userUrl(token, "items"), {
-      method: "PUT",
-      body: JSON.stringify({ items }),
-    }),
+    server.put(`${userPath(token)}/items`, { json: { items } }).json(z.object({ ok: z.literal(true) })),
 
   updateSettings: (token: string, patch: Partial<NotifySettings>) =>
-    request<{ ok: true; user: NotifySettings }>(userUrl(token, "settings"), {
-      method: "PATCH",
-      body: JSON.stringify(patch),
-    }),
+    server
+      .patch(`${userPath(token)}/settings`, { json: patch })
+      .json(z.object({ ok: z.literal(true), user: NotifySettings })),
 };
